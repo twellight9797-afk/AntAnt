@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Customer CRM Cloud</title>
+    <style>
+        :root { --red: #ff4d4d; --yellow: #ffcc00; --green: #2ecc71; --dark-bg: #000; --card-bg: #1a1a1a; }
+        body { font-family: sans-serif; background-color: var(--dark-bg); color: #efefef; margin: 0; padding: 10px; font-size: 16px; }
+        .container { max-width: 100%; margin: auto; background: var(--card-bg); padding: 15px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        h3 { text-align: center; font-size: 18px; margin-bottom: 20px; color: #fff; text-transform: uppercase; }
+        label { display: block; margin: 15px 0 5px; color: #aaa; font-size: 12px; font-weight: bold; }
+        input, textarea { width: 100%; padding: 12px; background: #262626; border: 1px solid #333; color: #fff; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
+        .color-selector { display: flex; justify-content: space-around; background: #262626; padding: 10px; border-radius: 8px; margin-top: 10px; }
+        .color-option { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+        .dot { height: 12px; width: 12px; border-radius: 50%; display: inline-block; }
+        .issue-block { background: #333; padding: 15px; margin-bottom: 15px; border-radius: 10px; border-left: 5px solid #007bff; }
+        button { cursor: pointer; border-radius: 8px; border: none; font-weight: bold; width: 100%; }
+        .btn-add { background: #444; color: #fff; padding: 10px; margin: 10px 0; font-size: 13px; }
+        .btn-save { background: #28a745; color: white; padding: 15px; font-size: 16px; margin-top: 20px; }
+        .search-box { margin-top: 30px; padding-top: 20px; border-top: 1px solid #333; }
+        .search-input { border: 2px solid #007bff; border-radius: 30px; padding: 12px 20px; background: #111; }
+        .result-card { margin-top: 20px; padding: 20px; border-radius: 12px; display: none; transition: 0.3s; }
+        .btn-group { display: flex; gap: 8px; margin-top: 15px; }
+        .btn-sub { flex: 1; padding: 12px 5px; background: rgba(255,255,255,0.1); color: #fff; font-size: 12px; border: 1px solid rgba(255,255,255,0.2); }
+        .info-panel { background: rgba(0,0,0,0.5); padding: 15px; margin-top: 10px; border-radius: 8px; display: none; line-height: 1.6; border: 1px solid rgba(255,255,255,0.1); }
+        #loading { display: none; text-align: center; color: #ffcc00; margin-top: 10px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h3>CUSTOMER DATABASE</h3>
+    
+    <label>NAME</label>
+    <input type="text" id="custName" placeholder="Customer အမည်ရိုက်ပါ">
+    
+    <label>LEVEL</label>
+    <div class="color-selector">
+        <label class="color-option"><input type="radio" name="level" value="red"> <span class="dot" style="background:var(--red)"></span> အနီ</label>
+        <label class="color-option"><input type="radio" name="level" value="yellow"> <span class="dot" style="background:var(--yellow)"></span> အဝါ</label>
+        <label class="color-option"><input type="radio" name="level" value="green" checked> <span class="dot" style="background:var(--green)"></span> အစိမ်း</label>
+    </div>
+
+    <div id="issueWrapper">
+        <div class="issue-block">
+            <label style="margin-top:0; color:#007bff;">ISSUE (၁)</label>
+            <input type="text" class="issue-in" placeholder="ဘာပြဿနာလဲ">
+            <label>SOLUTION</label>
+            <textarea class="sol-in" rows="2" placeholder="ဘယ်လိုဖြေရှင်းမလဲ"></textarea>
+        </div>
+    </div>
+    
+    <button class="btn-add" onclick="addNewIssueBox()">+ ပြဿနာထပ်တိုးရန်</button>
+    
+    <div style="display: flex; gap: 10px;">
+        <div style="flex:1"><label>ORDER</label><textarea id="orderVal" rows="2"></textarea></div>
+        <div style="flex:1"><label>CHANGE</label><textarea id="changeVal" rows="2"></textarea></div>
+    </div>
+    
+    <button class="btn-save" id="saveBtn" onclick="handleSave()">CLOUD သို့ သိမ်းမည်</button>
+    <div id="loading">ဒေတာသိမ်းနေပါသည်... ခဏစောင့်ပါ...</div>
+
+    <div class="search-box">
+        <input type="text" id="searchInput" class="search-input" placeholder="နာမည်ရိုက်ရှာပါ..." onkeyup="handleSearch()">
+        <div id="resultCard" class="result-card">
+            <h2 id="resTitle" style="margin:0; font-size: 20px;"></h2>
+            <div class="btn-group">
+                <button class="btn-sub" onclick="showPanel('p-issue')">Issues</button>
+                <button class="btn-sub" onclick="showPanel('p-order')">Order</button>
+                <button class="btn-sub" onclick="showPanel('p-change')">Change</button>
+            </div>
+            <div id="p-issue" class="info-panel"></div>
+            <div id="p-order" class="info-panel"></div>
+            <div id="p-change" class="info-panel"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // အစ်ကို့ရဲ့ Web App URL
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwv2lj4gVikGzXNJrymgy_zeGafVyakI7frRtb1FF34u2Uk7aEPSWZwUmObwCAn-3bBxA/exec";
+
+    let boxCount = 1;
+
+    function addNewIssueBox() {
+        boxCount++;
+        const wrapper = document.getElementById('issueWrapper');
+        const newDiv = document.createElement('div');
+        newDiv.className = 'issue-block';
+        newDiv.innerHTML = `<label style="margin-top:0; color:#007bff;">ISSUE (${boxCount})</label><input type="text" class="issue-in"><label>SOLUTION</label><textarea class="sol-in" rows="2"></textarea>`;
+        wrapper.appendChild(newDiv);
+    }
+
+    function handleSave() {
+        const name = document.getElementById('custName').value.trim();
+        const level = document.querySelector('input[name="level"]:checked').value;
+        const order = document.getElementById('orderVal').value;
+        const change = document.getElementById('changeVal').value;
+
+        if(!name) { alert("နာမည်ထည့်ပါဦး"); return; }
+
+        document.getElementById('saveBtn').disabled = true;
+        document.getElementById('loading').style.display = 'block';
+
+        let issueArray = [];
+        const issues = document.getElementsByClassName('issue-in');
+        const sols = document.getElementsByClassName('sol-in');
+        for(let i=0; i<issues.length; i++) {
+            if(issues[i].value.trim() !== "") {
+                issueArray.push({ prob: issues[i].value, ans: sols[i].value });
+            }
+        }
+
+        const data = { name, level, issueArray, order, change };
+
+        // fetch ကို သုံးပြီး Google Sheet ဆီ ပို့ခြင်း
+        fetch(WEB_APP_URL, {
+            method: "POST",
+            mode: "no-cors", // CORS error မတက်အောင် no-cors သုံးထားသည်
+            body: JSON.stringify(data)
+        })
+        .then(() => {
+            alert("အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ!");
+            location.reload();
+        })
+        .catch(err => {
+            alert("Error: " + err);
+            document.getElementById('saveBtn').disabled = false;
+            document.getElementById('loading').style.display = 'none';
+        });
+    }
+
+    function handleSearch() {
+        const key = document.getElementById('searchInput').value.toLowerCase();
+        const card = document.getElementById('resultCard');
+        if(!key) { card.style.display = "none"; return; }
+
+        // ရှာဖွေမှုအတွက် Google Script ကို လှမ်းခေါ်ခြင်း
+        if (typeof google !== 'undefined') {
+            google.script.run.withSuccessHandler((match) => {
+                if(match) {
+                    card.style.display = "block";
+                    const colors = { red: '#4a1111', yellow: '#4a3d0a', green: '#113311' };
+                    card.style.background = colors[match.level];
+                    document.getElementById('resTitle').innerText = match.name;
+                    
+                    let iHtml = "<b>ISSUES:</b><br>";
+                    match.issueArray.forEach((x, idx) => {
+                        iHtml += `<div style="margin-bottom:8px;">${idx+1}. <span style="color:#ffcc00">${x.prob}</span><br><span style="color:#2ecc71">-> ${x.ans}</span></div>`;
+                    });
+                    document.getElementById('p-issue').innerHTML = iHtml || "မှတ်တမ်းမရှိပါ။";
+                    document.getElementById('p-order').innerHTML = "<b>ORDER DETAILS:</b><br>" + (match.order || "-");
+                    document.getElementById('p-change').innerHTML = "<b>CHANGE DETAILS:</b><br>" + (match.change || "-");
+                } else {
+                    card.style.display = "none";
+                }
+            }).searchData(key);
+        }
+    }
+
+    function showPanel(id) {
+        const panels = document.querySelectorAll('.info-panel');
+        const target = document.getElementById(id);
+        const isShown = target.style.display === 'block';
+        panels.forEach(p => p.style.display = 'none');
+        target.style.display = isShown ? 'none' : 'block';
+    }
+</script>
+
+</body>
+</html>
